@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang=en><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Turnstile | Incident replay lab</title>
+<style>
+*{box-sizing:border-box}html{background:#f3f5f7;color:#132d3b;font:16px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+body{margin:0}header{background:#0c293a;color:#fff}main,header>div{width:min(1160px,94%);margin:auto}
+header>div,.row,.menu,.stats,.opt,.code{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header>div{padding:17px 0;justify-content:space-between}.brand{display:flex;gap:12px;align-items:center;font-weight:780;font-size:1.26rem;letter-spacing:-.04em}
+header small{color:#c0d8dc}small,.mono,.code,.badge,.label{font: .85rem/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
+main{padding:26px 0 40px}.row{justify-content:space-between}.menu{gap:8px}.label{font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#22675e}
+h1,h2,p{margin:0}h1{font-size:clamp(1.75rem,4vw,2.7rem);line-height:1.13;letter-spacing:-.052em;margin:7px 0 12px}h2{font-size:1.17rem;letter-spacing:-.03em}
+button,select,input{font:inherit;border:1px solid #c5d1d7;color:inherit;background:white;border-radius:8px;padding:11px 15px;cursor:pointer;min-height:42px}
+select{appearance:none;padding-right:35px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23112f39' stroke-width='1.7'/%3E%3C/svg%3E") no-repeat right 11px center}
+button{font-weight:620}button:hover,select:hover{border-color:#177669;box-shadow:0 2px 6px #12334214}button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #008bff;outline-offset:3px}
+button.primary{background:#00665b;color:white;border-color:#00665b}button:disabled{opacity:.6;cursor:default}
+p{color:#4d6270}#insight{max-width:81ch;min-height:3em}.opt{background:#e1f3ed;padding:16px 20px;border:1px solid #a3d2c5;border-radius:12px;margin:0 0 24px;justify-content:space-between}
+.opt p{font-size:.93rem;color:#27524f;max-width:740px}#log{flex:1 0 100%;font-size:.89rem;overflow-wrap:anywhere;white-space:pre-line}#log:empty{display:none}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:23px 0 18px}
+.card,.box,details{border:1px solid #d2dce0;background:#fff;border-radius:14px;overflow:hidden}
+.card{display:block;text-align:left;padding:18px;position:relative;font-weight:450}.card[aria-pressed=true]{border-color:#143d53;box-shadow:inset 0 0 0 1.5px #143d53}
+.badge{padding:4px 8px;border-radius:5px;font-weight:620;background:#e6f5ef;color:#136352} .bad{color:#a4381c;background:#fff0e9}.muted{color:#526973}
+.stats{margin:16px 0;gap:22px}.stat{font-size:.89rem;color:#4d6270}.stat b{display:block;color:#112d3c;font-size:1.65rem;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.rail{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.rail i{display:block;height:7px;background:#159782;border-radius:3px}.rail .no{background:repeating-linear-gradient(115deg,#c95028 0px,#c95028 4px,#f2a082 4px,#f2a082 7px)}
+.lab{display:grid;grid-template-columns:minmax(300px,36%) minmax(0,1fr);align-items:start;gap:16px}
+.box>div,.pad{padding:18px 20px}.box .hd{border-bottom:1px solid #e1e6e9;min-height:65px}.box .list{padding:0}
+.item{border:none;border-radius:0;width:100%;padding:14px 18px;border-bottom:1px solid #e7ebed;display:grid;grid-template-columns:26px 1fr auto;gap:8px;text-align:left;align-items:center}
+.item:last-child{border:0}.item[aria-pressed=true]{background:#e9f1f6;box-shadow:inset 4px 0 0 #21495f}.item .sub{font-size:.86rem;color:#48606c;font-weight:400;display:block}
+#focus{padding:0 20px 14px}.explain{padding:12px 14px;border-radius:7px;font-size:.96rem;line-height:1.55;margin:15px 0 8px}.ok{background:#e6f5f0;color:#174f48}
+.step{padding:10px 0;border-bottom:1px solid #e7ecee;display:grid;grid-template-columns:minmax(60px,12%) minmax(0,1fr) auto;gap:12px;align-items:baseline}
+.step:last-child{border-bottom:none}.step b{font-size:.95rem;font-weight:600;overflow-wrap:anywhere}.step small{display:block;overflow-wrap:anywhere;margin-top:3px;color:#50636f}
+.step .mono{font-size:.86rem}.kind{color:#3755a7;font-weight:650}.tool{color:#036c62}.warn{color:#aa3d20!important}.info{padding-top:13px}.info p{font-size:.92rem}
+details{margin-top:16px}summary{font-weight:650;padding:16px 20px;cursor:pointer}details .pad{padding-top:0;max-width:100ch}details p+p{margin-top:11px}.foot{margin:18px 0;color:#526973}.code{word-break:break-word}
+@media(max-width:930px){.cards{gap:8px}.card{padding:12px}.stats{gap:12px}.lab{grid-template-columns:1fr}.list{display:grid;grid-template-columns:1fr 1fr}.item{padding:12px 10px}.box .hd{min-height:0}.badge{font-size:.8rem}}
+@media(max-width:680px){.cards{grid-template-columns:1fr}.stats{margin:6px 0;gap:19px}.stat b{font-size:1.3rem;display:inline;margin-right:5px}.stat{font-size:.83rem}.list{display:block}.item{padding:9px 15px}.step{grid-template-columns:1fr auto;gap:3px}.step>div{grid-column:1 / -1;grid-row:2}.box>div,#focus{padding-left:14px;padding-right:14px}.row{gap:8px}header>div{gap:8px}.menu{width:100%}select{flex:1;min-width:150px}.opt button{width:100%}}
+#grid{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;margin:12px 0}
+#grid button{padding:3px 0;min-height:32px;border-color:#ffffff88;font:600 14px ui-monospace,monospace}
+#grid button[data-n="0"]{background:#00665b;color:white}
+#grid button[data-n="1"]{background:#ffe0c5;color:#6b300e}
+#grid button[data-n="2"]{background:#b54b24;color:white}
+#grid button[data-n="3"]{background:#752d1a;color:white}
+#grid button[aria-pressed=true]{outline:3px solid #142d40;outline-offset:1px}
+#grid button:focus-visible{outline:3px solid #047aff;outline-offset:1px}
+@media(max-width:820px){#grid{grid-template-columns:repeat(10,minmax(0,1fr))}}
+@media(max-width:435px){#grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#switch[aria-pressed=true]{border-color:#9dbfc3}strong{letter-spacing:-.018em}
+</style>
+<header><div><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><g stroke="#69ebca" stroke-width="4" stroke-linecap="round"><path d="M16 3v10M4.7 22.5l8.7-5M27.3 22.5l-8.7-5"/></g><circle cx="16" cy="16" r="4" fill="#fff"/></svg>Turnstile</div><small>INCIDENT REPLAY LAB &nbsp;/&nbsp; Synthetic data</small></div></header>
+<main>
+
+
+<div class="row"><div><div class="label">Cache correctness</div><h1>Can a cache be too new?</h1></div>
+<div class="menu"><select id="scenario" aria-label="Replay scenario"><option value="recovery">Service recovery</option><option value="regression">Reverse the same six</option><option value="control">Stable control</option><option value="missing">Missing data</option></select><button class="primary" id="run">Run again</button></div></div>
+<div class="menu" style="margin:12px 0 16px"><button id="switch" aria-pressed="false">Try an age check</button><span id="explainPolicy" style="max-width:65ch">The middle policy reuses the first answer for each service and tool. Try reversing the same six requests.</span></div>
+<p id="insight" aria-live="polite"></p><div class="cards" id="modes"></div>
+<div class="lab">
+<section class="box"><div class="hd row"><h2>Agent decisions</h2><small id="policy"></small></div><div id="decisions" class="list"></div></section>
+<section class="box"><div class="hd row"><h2 id="turn"></h2><small id="cost"></small></div><div id="focus"></div></section>
+</div>
+<div class="row info"><p id="summary"></p><button id="save">Save local traces</button></div>
+<section id="audit" class="opt" style="margin:22px 0 0">
+<div><h2>Does snapshot order change the answer?</h2><p id="auditStatus" aria-live="polite">Test every distinct ordering of the six recovery snapshots. Each run gets a fresh cache. All computation stays on this device.</p></div>
+<button id="auditBtn">Run 180 orderings</button>
+<div id="auditData" hidden style="flex:1 0 100%">
+<p id="orderIntro">Each square is a replay under the age check. Choose a square to inspect all six decisions. Read left to right, with chronological orders first.</p>
+<div id="grid" role="group" aria-label="Replay order samples"></div>
+<p id="orderKey">The numbers show wrong decisions. Green means zero. A = cart r17, B = cart r18, C = search r40, D = search r41.</p>
+<details><summary>Compare the simpler service cache by token difference</summary><div class="pad"><div id="picks" class="menu"></div>
+<p style="margin-top:12px">Groups compare service only with exact revision. Select one to load that example with the original policies. A and B represent cart r17 and r18. C and D represent search r40 and r41. A negative difference means the service-only cache used fewer tokens.</p></div></details></div>
+</section>
+<details><summary>What changes between runs?</summary><div class="pad">
+<p>The same small neural model picks a tool or a route at each step. It generates three command tokens at a time, including an end token. The harness appends each tool result and asks again, up to four calls. Token totals count the input at each call and every generated token. These units belong to the command vocabulary. They have no API price.</p>
+<p>The health and upstream tools compute a 95th percentile over 1,440 synthetic latency samples when available. A value of 150 ms or more indicates degradation. The rollout tool compares version labels. Every source read uses a fixed snapshot. A hit only reuses the stored answer. No incident is modified.</p>
+<p>The age check rejects older snapshots but allows newer ones. These are requests for specific past states, so a newer answer can be wrong. The service cache keys by tool and service. The revision cache also keys by immutable snapshot revision. A new cache starts each replay. Independent expected labels score the result after the agent responds. The two control scenarios test stable snapshots and missing health samples. The training set covers the command paths, so the scores measure cache behaviour on these fixtures, not real-world predictive performance.</p>
+<p>Timings measure the local replay loop, excluding sample preparation and delivery. Fast steps may round to zero. The trace export contains the three selected native Sentry transaction payloads with their actual span times. A local export does not establish delivery to Sentry.</p>
+</div></details>
+<div class="foot"><small>turnstile-cmd-v1 &nbsp; / &nbsp; 19 tokens in vocabulary &nbsp; / &nbsp; Local CPU &nbsp; / &nbsp; No model API</small></div>
+</main>
+<script>
+'use strict';
+function buildLab(P) {
+  const MODEL='turnstile-cmd-v1', AGENT='Turnstile';
+  const toolNames=['health','rollout','upstream'];
+  const variants=['none','service','revision'];
+  const labels={none:'No cache',service:'Service only',revision:'Exact revision',minimum:'At least as new'};
+  const routes={observe:'Observe',release:'Review release',dependency:'Check dependency',investigate:'Investigate'};
+  // Each fixture has immutable identity. Labels are an evaluation oracle, outside the tool store.
+  const fixtures={
+    A:['cart','r17',215,45,'v2','v3','release'],
+    B:['cart','r18',14,31,'v3','v3','observe'],
+    C:['search','r40',268,227,'v8','v8','dependency'],
+    D:['search','r41',23,37,'v8','v8','observe'],
+    E:['feed','r06',248,44,'v4','v4','investigate'],
+    F:['feed','r07',null,44,'v4','v4','investigate']
+  };
+  const scripts={recovery:'AABCDD',regression:'DDCBAA',control:'AACCEE',missing:'FFEAAB'};
+  const clock=()=> (performance.timeOrigin+performance.now())/1000;
+  const id=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),x=>x.toString(16).padStart(2,'0')).join('');
+  const code=(...v)=>JSON.stringify(v);
+  const message=(role,content)=>JSON.stringify([{role,parts:[{type:'text',content}]}]);
+  // Sparse, positional one-hot -> tanh -> vocabulary logits. Decoding uses greedy argmax.
+  function token(prefix) {
+    if(!prefix.length||prefix.length>P.context)throw Error('Invalid context length');
+    const h=P.b.slice(), logits=P.c.slice();
+    prefix.forEach((t,i)=>{
+      const j=P.vocab.indexOf(t),row=P.W[i*P.vocab.length+j];
+      if(j<0||!row)throw Error('Outside trained command language');
+      for(let k=0;k<h.length;k++)h[k]+=row[k];
+    });
+    h.forEach((v,k)=>{const z=Math.tanh(v);for(let j=0;j<logits.length;j++)logits[j]+=z*P.U[k][j]});
+    return P.vocab[logits.indexOf(Math.max(...logits))];
+  }
+  function generate(prompt){
+    const out=[];
+    while(out.length<3){const next=token(prompt.concat(out));out.push(next);if(next==='end')break}
+    if(out.length!==3||out[2]!=='end')throw Error('Incomplete command');
+    return out;
+  }
+  function samples(base,seed){
+    if(base===null)return [];
+    return Array.from({length:1440},(_,i)=>Math.max(0,base+((i*101+seed*37+i*i*7)%39)-19));
+  }
+  function loadCase(key){
+    const [service,rev,lat,dep,previous,current,expected]=fixtures[key];
+    return {service,rev,expected,source:{health:samples(lat,Number(rev.slice(1))),upstream:samples(dep,3),rollout:[previous,current]}};
+  }
+  function inspect(fn,source){
+    if(fn==='rollout')return source.rollout[0]!==source.rollout[1]?'changed':'stable';
+    const points=source[fn];
+    if(!points.length)return 'unknown';
+    const sorted=points.slice().sort((a,b)=>a-b);
+    const degraded=sorted[Math.ceil(.95*sorted.length)-1]>=150;
+    return fn==='health'?(degraded?'degraded':'healthy'):(degraded?'upstream_bad':'upstream_ok');
+  }
+  function cacheKey(mode,fn,service,rev){
+    if(mode==='none')return null;
+    if(mode==='service'||mode==='minimum')return code(fn,service);
+    if(mode==='revision')return code(fn,service,rev);
+    throw Error('Unknown policy');
+  }
+  function replay(mode,scenario='recovery'){
+    if((!variants.includes(mode)&&mode!=='minimum')||!Object.hasOwn(scripts,scenario))throw Error('Invalid experiment');
+    const queue=Array.from(scripts[scenario],loadCase),cache=new Map(), turns=[],spans=[];
+    const trace_id=id(16),root=id(8),begin=clock();
+    const base={'gen_ai.provider.name':'local','gen_ai.request.model':MODEL,'gen_ai.agent.name':AGENT,
+      'gen_ai.conversation.id':trace_id,'turnstile.variant':mode,'turnstile.scenario':scenario};
+    function start(name,op,parent,data){
+      const sp={trace_id,parent_span_id:parent,span_id:id(8),op:'gen_ai.'+op,description:op+' '+name,
+        data:{...base,'gen_ai.operation.name':op,...data},origin:'manual',status:'ok',start_timestamp:clock()};
+      spans.push(sp);return sp;
+    }
+    for(const [index,{service,rev,expected,source}] of queue.entries()){
+      const info={'incident.service':service,'incident.requested_revision':rev,'incident.turn':index+1};
+      const agent=start(AGENT,'invoke_agent',root,info),prompt=['triage'];
+      const turn={service,rev,index:index+1,expected,steps:[],input:0,output:0,reads:0,stale:0};
+      for(let i=0;i<4;i++){
+        const chat=start(MODEL,'chat',agent.span_id,{...info,'gen_ai.input.messages':message('user',prompt.join(' '))});
+        const out=generate(prompt);
+        chat.timestamp=clock();
+        const [op,value]=out;
+        Object.assign(chat.data,{'gen_ai.response.model':MODEL,'gen_ai.usage.input_tokens':prompt.length,
+          'gen_ai.usage.output_tokens':out.length,'gen_ai.usage.total_tokens':prompt.length+out.length,
+          'gen_ai.output.messages':message('assistant',out.join(' ')),'gen_ai.response.finish_reasons':code(op==='call'?'tool_calls':'stop')});
+        turn.input+=prompt.length;turn.output+=out.length;
+        turn.steps.push({type:'model',name:out.join(' '),prompt:prompt.join(' '),input:prompt.length,output:out.length,span:chat});
+        prompt.push(...out);
+        if(op==='route'&&Object.hasOwn(routes,value)){turn.route=value;break}
+        if(op!=='call'||!toolNames.includes(value))throw Error('Unknown command');
+        const tool=start(value,'execute_tool',agent.span_id,{...info,'gen_ai.tool.name':value,
+          'gen_ai.tool.call.arguments':JSON.stringify({service,rev})});
+        const key=cacheKey(mode,value,service,rev);
+        // Age control. A cached later revision can be wrong for an earlier query.
+        const eligible=key!==null&&cache.has(key);
+        const hit=eligible&&(mode!=='minimum'||Number(cache.get(key).rev.slice(1))>=Number(rev.slice(1)));
+        let answer=hit?cache.get(key):null;
+        if(!hit){
+          answer={rev,result:inspect(value,source)};turn.reads++;
+          if(key!==null)cache.set(key,answer);
+        }
+        const stale=rev!==answer.rev;
+        const direction=!stale?'same':Number(answer.rev.slice(1))>Number(rev.slice(1))?'newer':'older';
+        tool.timestamp=clock();
+        Object.assign(tool.data,{'lookup.direction':direction,'lookup.request':service+' '+rev,'lookup.result':answer.rev+' '+answer.result,
+          'lookup.source':hit?'cache hit':'source read','lookup.turn':turn.index,
+          'cache.hit':hit,'incident.returned_revision':answer.rev,'incident.stale':stale,
+          'gen_ai.tool.call.result':JSON.stringify(answer),'gen_ai.tool.call.id':tool.span_id});
+        // A completed read can still break the freshness contract. Mark the failed invariant.
+        if(stale){turn.stale++;tool.status='failed_precondition';tool.data['error.type']='StaleRevision'}
+        turn.steps.push({type:'tool',name:value,hit,stale,returned:answer.rev,result:answer.result,span:tool});
+        prompt.push('result',answer.result);
+      }
+      if(!turn.route)throw Error('Agent hit four-call limit');
+      turn.correct=turn.route===expected;
+      const health=turn.steps.find(s=>s.type==='tool'&&s.name==='health');
+      if(!health)throw Error('No health evidence');
+      // Summarize actual observations after inference. The model never receives the labels.
+      Object.assign(agent.data,{
+        'audit.request':turn.index+' / '+service+' '+rev,
+        'audit.evidence':health.returned+' '+health.result+' / '+(health.hit?'hit':'read'),
+        'audit.expected':expected,'audit.route':turn.route,'audit.verdict':turn.correct?'match':'wrong',
+        'incident.revision_direction':health.span.data['lookup.direction']
+      });
+      Object.assign(agent.data,{'incident.expected_route':expected,'incident.route':turn.route,'incident.correct':turn.correct,
+        'incident.stale_count':turn.stale,'incident.source_reads':turn.reads,'gen_ai.input.messages':message('user',service+' '+rev),
+        'gen_ai.output.messages':message('assistant',turn.route)});
+      if(!turn.correct){agent.status='failed_precondition';agent.data['error.type']='WrongRoute'}
+      agent.timestamp=clock();turn.ms=(agent.timestamp-agent.start_timestamp)*1000;turns.push(turn);
+    }
+    const end=clock(),sum=f=>turns.reduce((n,t)=>n+t[f],0),calls=spans.filter(s=>s.op==='gen_ai.chat').length;
+    const metrics={reads:sum('reads'),stale:sum('stale'),input:sum('input'),output:sum('output'),tokens:sum('input')+sum('output'),
+      correct:sum('correct'),total:turns.length,calls,tools:spans.length-calls-turns.length,ms:(end-begin)*1000};
+    const event={event_id:id(16),type:'transaction',platform:'javascript',environment:'challenge',
+      transaction:'turnstile.'+mode,transaction_info:{source:'custom'},start_timestamp:begin,timestamp:end,
+      tags:{variant:mode,scenario,fixture:'synthetic'},contexts:{trace:{trace_id,span_id:root,op:'incident.replay',
+      origin:'manual',status:'ok',data:Object.fromEntries(Object.entries(metrics).map(([k,v])=>['replay.'+k,v]))}},spans};
+    return {mode,scenario,turns,metrics,event};
+  }
+  const compare=(scenario='recovery')=>variants.map(mode=>replay(mode,scenario));
+  function endpoint(dsn){
+    const parts=/^https:\/\/([a-f0-9]{32})@(o\d+\.ingest(?:\.[a-z]+)?\.sentry\.io)\/(\d+)$/.exec(dsn.trim());
+    if(!parts)throw Error('Enter a public Sentry Cloud project DSN');
+    return 'https://'+parts[2]+'/api/'+parts[3]+'/envelope/?sentry_version=7&sentry_key='+parts[1];
+  }
+  function envelope(event){
+    return [JSON.stringify({event_id:event.event_id,sent_at:new Date().toISOString()}),'{"type":"transaction"}',JSON.stringify(event),''].join('\n');
+  }
+  const plan=[['minimum','recovery','age.forward'],['minimum','regression','age.reverse'],
+              ['none','regression','uncached.reverse'],['revision','regression','exact.reverse']];
+  function proofRuns(){
+    if(scripts.recovery!=='AABCDD'||scripts.regression!=='DDCBAA')throw Error('Fixture order changed');
+    const batch=id(8);
+    return plan.map(([mode,scenario,name])=>{
+      const run=replay(mode,scenario);
+      run.event.transaction='turnstile.'+name;
+      run.event.tags.batch=batch;
+      run.event.tags.test='age-check-v2';
+      return run;
+    });
+  }
+  async function transmit(dsn,runs,notify,transport=fetch){
+    const url=endpoint(dsn);
+    const legacy=runs.length===3&&runs.every((r,i)=>r.mode===variants[i]&&r.scenario==='recovery');
+    const proof=runs.length===plan.length&&runs.every((r,i)=>r.mode===plan[i][0]&&r.scenario===plan[i][1]&&r.event.transaction==='turnstile.'+plan[i][2]);
+    if(!legacy&&!proof)throw Error('Only preset synthetic batches can be sent');
+    for(const run of runs){
+      const response=await transport(url,{method:'POST',mode:'cors',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',
+        headers:{'Content-Type':'text/plain;charset=UTF-8'},body:envelope(run.event),signal:AbortSignal.timeout(12000)});
+      if(!response.ok)throw Error('Ingest HTTP '+response.status);
+      notify(run.mode,response.status,run.event.contexts.trace.trace_id,run.event.transaction);
+    }
+  }
+  return {proofRuns,compare,replay,cacheKey,samples,generate,labels,routes,variants,scripts,MODEL,endpoint,envelope,transmit};
+}
+if(typeof module!=='undefined')module.exports=buildLab;
+
+const lab=buildLab({"vocab":["call","changed","degraded","dependency","end","health","healthy","investigate","observe","release","result","rollout","route","stable","triage","unknown","upstream","upstream_bad","upstream_ok"],"context":18,"W":{"14":[-0.135979,0.111087,-0.296744,-0.328756,-0.677407,0.050086,-0.227933,0.332135,-0.054457,0.374068,0.115076,0.369411,-0.079186,0.230288,-0.563142,0.302781,0.492048,0.155538,-0.302871,-0.521654,-0.334824,-0.05565,-0.147236,0.296152,-0.454773,-0.016959,-0.015134,-0.304296,-0.05794,-0.368309,0.51022,-0.222375],"19":[0.651958,0.014278,0.054638,-0.226445,-0.214456,-0.867912,-0.545821,-0.040846,-0.009001,-1.276591,-0.722475,-0.740789,0.98934,0.049084,-0.173791,-0.17582,-0.734317,0.310787,0.11664,0.009667,-0.229631,-0.225885,0.557877,-1.09825,-0.182708,0.03278,-0.149242,1.023151,0.955827,0.396608,0.07247,-0.051935],"43":[-0.598467,-0.973437,0.702058,0.523239,0.224815,1.355818,0.167403,-0.490373,-0.240106,0.883181,-0.074274,-0.564002,-0.580739,0.331113,-0.205838,-0.803841,-0.828033,-0.142838,0.630188,0.091546,-0.22481,-0.296679,-0.922097,0.751711,0.039846,-0.786704,0.351121,0.414982,-0.241189,-0.282634,-0.321104,-0.264595],"61":[-0.085577,0.61215,0.071689,0.061488,0.319852,0.310179,0.104664,0.259094,0.387818,0.361663,0.030012,0.635584,-0.41915,0.2507,-0.287061,0.286946,0.594514,-0.152769,-0.226141,0.408738,-0.283003,0.161477,0.401354,0.172572,0.07233,0.424474,-0.140229,-0.306051,-0.423028,0.03198,-0.231141,0.535658],"86":[-0.427267,0.573384,0.043238,-0.198568,0.183393,0.480971,0.322333,0.132105,0.151874,0.46286,-0.159048,0.466551,-0.431872,0.212278,-0.175039,0.044642,0.536701,-0.328658,-0.082534,0.358365,-0.528389,0.034483,0.233813,0.329587,0.126347,0.049683,-0.218786,-0.080731,-0.614937,-0.143121,-0.48359,0.193152],"97":[-0.10917,-0.340866,-0.475079,0.076632,-0.017645,-0.096859,0.433596,0.158563,-0.302339,-0.080831,0.397501,0.393407,-0.050109,0.061795,-0.229805,0.620403,0.583128,0.209981,-0.337945,-0.595625,-0.399406,0.127348,-0.536691,0.19046,0.218949,0.436379,0.083737,-0.525169,-0.47767,-0.207966,0.877928,-0.459665],"101":[-0.118939,1.057914,0.618031,-0.082975,0.080205,-0.113514,0.567499,-0.304901,0.283552,0.73769,-0.51169,1.511392,-0.358379,0.128223,-0.39821,-0.788735,-0.813956,-0.767655,0.384438,0.848761,0.746248,-0.525876,0.351056,-0.899368,0.029455,0.340715,-0.814989,0.713358,-0.133235,0.167703,-0.751751,0.591156],"110":[-0.318293,-0.126999,0.214067,0.126966,0.517517,0.718778,-0.977109,-0.091392,0.794844,-0.361519,-0.557564,-0.283064,-0.766678,-0.153252,-0.330532,-0.507229,0.838046,-0.416944,0.236101,0.551831,0.049936,0.257279,1.264282,1.059291,-0.130769,-0.80094,0.102544,0.75812,-0.14558,-0.244347,-0.895446,0.740819],"114":[0.1348,-1.217397,0.332268,0.938933,1.316146,0.149385,0.31334,-0.060913,0.224025,-1.363091,-0.318648,0.18538,0.360104,0.030004,-0.058283,-0.492814,-0.484393,0.672863,1.036478,0.443632,-0.237295,-0.299233,-0.595067,-0.853586,1.06977,0.646367,-0.413224,0.235934,-0.156194,0.165467,0.240504,-0.60737],"126":[1.541179,-1.160994,-1.185321,-0.664435,1.111539,0.037371,0.531432,0.397983,-0.836245,-0.913441,-0.226807,-1.139186,0.951562,0.472363,0.382065,0.239663,-0.386507,0.613897,0.977215,0.250179,-0.046353,0.71345,-0.955168,-0.522012,0.191217,0.433841,0.484928,0.717324,1.481399,1.21515,0.205057,-1.031725],"140":[0.367383,-0.687001,0.703181,1.024853,-1.402407,-0.407927,-0.592138,-1.240534,-0.658955,-0.6033,-0.354399,-0.577616,0.980552,0.590945,-0.577408,-0.974124,-1.109,0.606369,0.385037,-1.368555,-0.291311,-1.111549,-1.06424,-0.751328,-0.556424,-0.800613,0.642421,0.295729,0.299019,-1.174192,1.441463,-0.75875],"141":[-0.758113,-1.063984,0.583407,1.093899,-1.242859,0.058001,-1.032948,-1.055386,-0.525874,-1.236419,-0.408316,-1.162108,0.952244,0.250547,-0.168131,-0.744453,-0.966672,0.923894,0.001074,-0.856882,-0.35216,-0.743134,-0.873986,1.421464,-0.514166,-1.035654,0.920073,0.168229,-0.002725,-0.969534,1.07522,-0.788978],"144":[0.373821,-0.026947,0.351378,-0.316637,-0.99734,0.256874,-0.831606,-1.040057,-0.452472,-0.165683,-0.292754,-0.801492,0.581215,0.317424,0.022483,-0.816648,-1.078817,-0.071353,0.10904,-0.331068,0.174044,-0.288623,0.249982,0.044617,-0.80827,-1.52583,1.113131,0.204876,0.500504,-0.190031,-0.018374,-0.1703],"156":[-0.051398,0.628317,0.130658,-0.118004,-0.083523,0.41787,0.387201,0.258105,0.181291,0.686714,-0.127673,0.063058,-0.302221,0.192448,-0.25265,0.122278,0.466532,-0.293513,-0.592319,-0.047482,-0.198028,0.164444,0.389072,0.226349,-0.097915,0.250004,0.23184,-0.327362,0.136204,-0.074857,-0.407766,0.589252],"181":[-0.221212,0.509234,-0.14252,-0.205543,-0.351888,0.3765,0.269796,0.103243,0.104094,0.501007,-0.201773,0.319376,-0.334622,0.178014,0.0143,0.372311,0.297092,-0.177533,-0.528441,0.139041,-0.11994,0.192381,0.34891,0.249739,-0.193425,0.21864,0.255388,-0.278385,0.042834,-0.003618,-0.392226,0.695211],"191":[0.034341,1.052495,0.388053,0.378268,0.567295,0.328641,-0.495307,-0.76066,0.82914,-0.10705,-0.094073,0.122082,-0.596475,0.125099,-0.527428,-0.719092,-0.629328,-0.759496,-0.104246,1.167721,-0.085133,-0.676409,1.032325,0.467528,0.459861,-0.746552,-0.03679,0.569151,-0.611243,0.253958,-0.983238,0.813698],"203":[-0.019446,0.349145,0.26717,-0.046359,-0.87837,0.215992,0.324421,0.379507,-0.132001,0.439336,0.363336,0.40674,0.043473,0.368647,0.05051,0.653052,0.649102,0.322603,-0.705623,-0.430605,-0.47622,0.883755,-0.267627,0.245985,-0.015123,0.676045,0.353321,-0.369706,0.246755,-0.086979,0.499733,-0.394822],"209":[1.520225,0.062333,0.410711,0.571928,0.141102,0.367131,0.210824,-1.099407,0.335682,-0.390586,-0.293519,-0.522683,-0.554097,0.258909,0.119242,-1.036077,-0.110183,0.380043,0.546522,0.510194,0.033771,0.126605,0.19617,-1.602575,0.522152,-0.892908,0.335921,-0.124175,1.154479,0.047829,-1.506214,-0.587332],"221":[0.997947,-0.437219,-0.237781,0.448733,1.078391,0.436044,1.044551,-0.933417,-1.30519,-1.328509,-0.321663,-0.96418,0.709154,-0.242326,-0.336329,-0.416649,-0.908812,-0.562354,0.177188,-1.036436,-0.529149,-0.203326,-0.455133,0.805281,1.060382,-0.753665,0.274382,-1.114727,0.043691,1.51759,1.528548,-0.017202],"237":[-0.565323,-1.185515,0.318669,-0.063504,-1.163248,-0.337917,-1.260206,0.116226,-0.494734,0.538587,-0.3371,-0.778212,1.083155,0.395371,-0.132777,-0.19531,-0.695314,1.399563,1.020989,-1.001455,-0.38995,-0.426497,-0.914808,0.014094,-1.114858,-0.69108,0.509928,1.048776,1.446952,-1.580065,0.628602,-1.130511],"244":[-1.01503,-1.09341,0.360716,-0.004476,-0.13645,0.288798,-1.258966,0.172906,-0.476021,-0.755677,-0.36618,-0.815681,0.987719,-0.013794,0.34168,-0.490279,-0.972088,-0.253978,0.969758,-0.17601,-0.358129,-1.020656,-0.505391,0.718533,-0.231427,-0.951319,0.462428,0.801691,-0.325454,0.147305,0.968919,-0.027332],"251":[-0.327505,0.375572,0.166792,0.008039,0.291293,0.224071,-0.271715,0.340542,0.782345,0.224189,-0.295319,0.129935,-0.447407,0.460839,0.438622,-0.091701,0.271956,-0.685491,0.027467,0.685235,-0.214132,-0.449804,0.680877,0.159132,-0.070259,-0.260591,0.330362,0.626021,-0.789685,-0.005429,-0.471356,0.522154],"276":[-0.461477,0.361071,0.236325,-0.27161,0.512907,0.219224,-0.106878,0.416288,0.517704,0.318536,-0.28027,0.217949,-0.224759,0.219655,0.45927,-0.419657,0.140169,-0.478603,-0.212819,0.564083,-0.023429,-0.31801,0.648069,0.010753,-0.010802,-0.324776,0.055917,0.850516,-0.620843,0.012226,-0.713705,0.538082],"302":[-0.524579,0.570397,0.330997,0.641928,-0.688251,0.075795,1.025124,-0.509348,0.914171,0.090329,-0.27189,0.061792,0.108466,0.128745,0.353799,-0.226837,0.028174,-0.829409,-0.189545,-0.012787,0.060449,-0.953465,0.511287,-0.91334,0.485502,-0.532967,0.296397,0.528994,-0.945953,-0.058004,-0.527984,0.105531],"303":[-0.437596,0.162301,0.294254,-0.657612,0.680021,0.334903,-1.047024,1.20303,-0.121305,0.586761,-0.224469,0.634138,-1.026261,0.112585,-0.277398,-0.129181,0.163402,0.421348,0.040409,0.777945,-0.363946,0.789544,0.629948,1.144331,0.239197,-0.043291,0.233161,0.636081,0.316719,0.012095,-0.473947,0.788595],"316":[2.419727,-1.271149,0.164223,-0.286809,1.056313,0.138483,0.576088,-0.37056,-0.869279,-1.317221,-0.118251,-1.011441,1.219815,0.353908,1.456793,0.025486,0.579584,0.321906,0.863425,-1.01947,-0.183712,1.193338,-0.550954,-0.087525,0.293042,-0.127715,0.217551,0.597735,1.201772,1.73105,0.621338,-0.602047],"326":[-0.177691,-0.815525,0.100935,0.285508,-0.786737,-0.340887,-1.275624,0.127976,-1.042017,0.533205,-0.473014,0.331248,-0.325382,0.313466,-1.358511,-0.323265,-1.356645,1.13347,0.354121,-0.85327,-0.1158,-0.32054,-1.259831,1.419081,-0.533076,-0.389729,-0.052213,0.529136,1.078632,-1.508835,1.190811,-0.483984],"330":[-0.595101,-0.704254,0.327381,0.656206,-1.281759,-0.219509,-0.345482,-1.20275,-0.739775,-0.712763,-0.257184,0.069946,1.160747,0.330744,-1.19634,-0.381885,-1.47431,0.755624,0.096495,-1.167267,-0.242433,-1.180386,-1.112876,-0.064891,-0.503636,-0.465794,0.39063,0.238415,0.336972,-1.945022,1.192599,-0.702149]},"b":[-0.115897,0.358749,-0.209361,-0.086094,-0.580671,0.1197,-0.216576,0.381202,-0.233196,0.174428,0.124004,0.283887,-0.081785,0.248956,-0.381634,0.341037,0.264591,0.124666,-0.317541,-0.355098,-0.36177,0.042938,-0.009284,0.224839,-0.37937,0.093851,-0.03154,-0.260248,-0.182221,-0.26488,0.460301,-0.044133],"U":[[-0.51671,0.445373,0.623755,0.062939,-0.181242,0.636231,0.303385,0.185595,0.468151,0.34502,0.366857,-0.353408,-0.787019,0.681132,0.291626,0.267205,0.544638,0.301633,0.306315],[1.006044,0.304931,0.116953,-0.574362,-1.111851,1.08179,0.322806,-1.130783,1.06741,0.770735,0.281757,-1.370419,1.033235,-0.040847,0.35956,0.049475,1.177651,0.212369,-0.079487],[-0.517574,-0.489413,-0.433754,0.353719,0.578152,-0.786273,-0.499551,-0.236069,-0.006344,-0.176195,-0.318811,-0.013859,0.708856,-0.439113,-0.305001,-0.530805,0.298983,-0.108613,-0.342941],[-0.572644,0.111507,0.131092,0.278193,0.144301,-0.998388,-0.096592,-0.746541,-0.940952,0.307842,0.231016,1.234711,-0.053532,0.130381,0.330913,0.140375,0.522522,0.245099,0.061675],[-1.16391,0.371575,0.359701,-0.073967,-0.800177,-0.752327,0.216298,1.304766,0.781412,1.220125,0.407677,1.420112,-0.467924,0.490319,0.392078,0.326324,-0.583557,0.352041,0.179806],[0.197437,-0.272662,-0.340012,0.228071,0.178819,-1.340545,-0.288357,0.497834,0.042038,0.280459,-0.438518,0.172662,0.338297,-0.513352,-0.452122,-0.173417,0.318363,-0.489816,-0.575964],[0.535457,-0.150994,-0.002244,0.738262,-0.668189,-1.35993,-0.194086,-0.704602,1.271885,0.886383,-0.243415,1.111444,-0.362705,-0.236689,-0.233015,0.059942,1.059403,-0.113456,-0.279969],[0.662624,-0.360139,-0.246084,-0.212023,-0.045115,0.479322,-0.386212,0.791356,0.433567,-0.708339,-0.389754,0.795453,0.290902,-0.21072,-0.584721,-0.340035,-0.475473,-0.310775,-0.519877],[-0.437494,-0.416382,-0.292099,0.960789,-0.578748,0.042449,-0.10237,-0.280244,-0.949294,-1.113012,-0.407721,0.53697,1.048828,-0.191149,-0.298111,-0.107064,0.411995,-0.244243,-0.2261],[1.07536,-0.506712,-0.431739,-0.607532,0.041924,-1.225344,-0.528613,-0.017574,0.674807,-0.532531,-0.188004,-0.001935,0.709913,-0.445708,-0.216394,-0.389853,0.636854,-0.224254,-0.009017],[0.644349,0.229899,0.637845,-0.273613,-0.489559,-0.673994,0.58746,-0.282699,-0.00303,-0.029158,0.390588,0.005744,-0.521679,0.571038,0.445753,0.44913,0.136909,0.259804,0.351933],[1.181431,-0.178149,-0.265002,-1.358954,-0.172903,0.178569,-0.250454,-0.793909,0.566789,0.095292,-0.491223,1.025344,0.635329,-0.622897,-0.565797,-0.243007,0.736118,-0.390028,-0.276082],[-0.672559,0.424446,0.473097,0.982301,0.350943,1.247065,0.105793,-0.421724,-0.098455,-0.452506,0.195444,-0.510758,-1.144517,0.324736,0.142023,0.372638,-1.172699,0.395876,0.263815],[0.232186,-0.416292,-0.546179,0.150389,0.481314,-0.448058,-0.292585,0.07708,0.207011,-0.08249,-0.376899,-0.127286,0.039499,-0.472548,-0.34377,-0.449491,0.039942,-0.458624,-0.310314],[-0.495753,0.469461,0.575691,1.296634,-0.48121,-0.197521,0.3578,0.284477,-0.068436,-0.253358,0.324611,-0.201723,-0.575489,0.332528,0.141673,0.468974,-0.548863,0.340238,0.210634],[1.114034,0.443959,0.083369,-0.193442,-0.633614,0.999997,0.273742,-0.010389,-0.070395,-0.342864,0.327969,0.464275,-0.601729,0.524267,0.571526,0.248292,-0.502015,0.263882,0.575857],[1.423473,-0.240818,-0.068787,0.915612,-1.293999,0.18211,-0.262288,1.279138,-1.14649,-1.02781,-0.233672,1.282393,0.18143,-0.203867,0.003918,-0.051592,1.341032,0.0978,0.004058],[0.01562,-0.303448,-0.106675,-0.809278,0.605242,0.672316,-0.02375,0.253485,-0.204974,-0.788163,-0.265205,0.83933,-0.652148,-0.20151,-0.196316,-0.400493,0.752409,-0.399335,-0.093597],[-1.331735,0.049515,0.384379,0.695146,0.53439,-1.026858,0.096913,0.890358,1.168398,-0.371209,0.199569,0.83121,-0.215944,-0.105658,0.191239,0.112683,-0.849682,0.104444,0.131329],[-1.071114,0.241889,0.343833,-0.498966,-0.839785,-0.657176,0.409611,0.665184,1.117937,-0.16391,0.314075,0.151554,1.08333,0.168822,0.207582,0.326033,-0.171474,0.269445,0.348286],[-0.417427,0.421599,0.38123,0.038483,-0.407956,-0.07854,0.547214,-0.227373,-0.038508,-0.049898,0.227516,-0.558447,-0.24214,0.415811,0.43219,0.310441,0.102924,0.514367,0.444535],[0.295025,0.153299,0.243373,-0.395463,-0.5447,0.034881,0.265177,1.024622,0.170615,-0.383687,0.43925,-0.232541,-0.622423,0.171001,0.399484,0.248995,0.566869,0.1824,0.436476],[-0.437041,0.202691,-0.070454,0.661905,-1.073637,1.317553,-0.152048,1.08593,-0.780369,0.61472,-0.187337,-1.191234,1.279442,-0.032727,-0.071916,0.059917,0.256661,-0.122771,-0.088311],[1.280379,-0.630162,-0.211272,-0.937447,0.322466,-1.075687,-0.220496,0.782764,-0.429722,0.455945,-0.271053,0.076552,0.145057,-0.251711,-0.380272,-0.589708,-1.31527,-0.462025,-0.495253],[-0.724066,0.464741,0.364365,0.230647,-0.542579,-0.372371,0.389095,-0.015698,0.216267,0.608187,0.288565,1.007435,-0.355177,0.596059,0.322161,0.248599,0.256637,0.405505,0.65409],[0.705851,0.35693,0.404194,-0.543376,-0.808799,1.06461,0.132413,-0.258612,1.079383,-0.681229,0.227753,1.675435,-0.391632,0.214281,0.324974,0.456606,-0.175053,0.225704,0.163962],[0.272817,-0.348886,-0.145271,0.455985,0.689991,-0.523685,-0.397504,0.535065,-0.518109,0.257008,-0.378007,-0.920991,-0.265942,-0.324555,-0.544285,-0.425765,0.517884,-0.506423,-0.157352],[-0.966224,-0.492819,-0.444213,0.381224,0.546698,0.771501,-0.323998,0.801892,0.751428,-0.784185,-0.142388,-0.114396,0.742061,-0.407223,-0.47754,-0.352138,-1.241971,-0.306178,-0.19976],[-0.964572,-0.025969,-0.187124,-0.419069,0.527551,1.283725,-0.271292,1.04602,1.035069,-0.812028,-0.107207,-1.07793,-1.096218,-0.013041,-0.183795,-0.12959,1.232425,-0.170795,-0.234188],[-0.589574,0.456953,0.315761,0.373164,-0.435105,0.245768,0.275434,0.561035,1.256521,0.612724,0.343236,-0.222882,-0.9123,0.24537,0.284245,0.46818,-0.451371,0.603638,0.25393],[1.322639,0.256072,0.053897,-0.88692,0.899438,0.832618,0.208904,-1.022627,-0.434709,0.836237,-0.140011,0.842706,-1.13214,0.124553,-0.013114,0.159758,-1.427393,0.337386,0.278682],[0.01165,0.258153,0.333359,-0.576785,-0.879537,-0.114371,0.100811,-0.058012,-0.320464,0.779044,0.464637,-0.77598,1.034314,0.271893,0.36475,0.375143,-0.731764,0.501929,0.449841]],"c":[0.588607,-0.348502,-0.342512,-0.253636,0.27225,0.407929,-0.310134,-0.019112,0.143622,-0.219382,-0.362589,-0.155969,0.258539,-0.317713,-0.340523,-0.301294,-0.383009,-0.331746,-0.315378],"examples":24}
+);
+const $=id=>document.getElementById(id);
+let runs,active=1,selected=2,guard=false;
+function render(){
+ const [raw,broken,fixed]=runs.map(r=>r.metrics),scenario=$('scenario').value;
+ let delta=broken.tokens-fixed.tokens;
+ $('insight').textContent=broken.correct===broken.total?(broken.stale?'All routes match, but at least one answer uses a different revision.':'All routes match. In Reverse the same six, a later snapshot can hide a previous outage.'):
+ (guard?'The age check misroutes ':'The service cache misroutes ' )+(broken.total-broken.correct)+' of '+broken.total+' decisions and uses '+Math.abs(delta)+(delta>0?' more':' fewer')+' tokens than the revision cache. Including the revision saves '+(raw.reads-fixed.reads)+' source reads compared with no cache.';
+ $('modes').innerHTML=runs.map(({mode,metrics:m,turns},i)=>'<button class="card" data-mode="'+i+'" aria-pressed="'+(i===active)+'"><span class="row"><strong>'+lab.labels[mode]+'</strong><span class="badge '+(m.stale?'bad':'')+'">'+m.stale+' mismatched</span></span><span class="stats">'+[['correct',m.correct+'/'+m.total],['reads',m.reads],['tokens',m.tokens]].map(([k,v])=>'<span class="stat"><b>'+v+'</b>'+k+'</span>').join('')+'</span><span class="rail" aria-hidden="true">'+turns.map(t=>'<i class="'+(t.correct?'':'no')+'"></i>').join('')+'</span></button>').join('');
+ const {turns,metrics:m,mode}=runs[active],t=turns[selected];
+ $('policy').textContent=lab.labels[mode];
+ $('decisions').innerHTML=turns.map((a,i)=>'<button class="item" data-turn="'+i+'" aria-pressed="'+(selected===i)+'"><span class="mono muted">0'+a.index+'</span><span>'+a.service+' <span class="mono">'+a.rev+'</span><span class="sub">'+lab.routes[a.route]+'</span></span><span class="badge '+(a.correct?'':'bad')+'">'+(a.correct?'Match':'Wrong')+'</span></button>').join('');
+ $('turn').textContent=t.service+' / '+t.rev+' · '+lab.routes[t.route];
+ $('cost').textContent=t.input+' in + '+t.output+' out';
+ const old=t.steps.find(x=>x.stale),ref=runs[0].turns[selected];
+ let txt=old?'Requested '+t.rev+', received '+old.returned+'. The cached '+old.name+' result is '+(Number(old.returned.slice(1))>Number(t.rev.slice(1))?'newer':'older')+' than the requested snapshot. ':'All tools returned the requested revision. ';
+ txt+='Expected route is “'+lab.routes[t.expected]+'”. ';
+ let d=(t.input+t.output)-(ref.input+ref.output);
+ if(d)txt+='This decision used '+Math.abs(d)+(d>0?' more':' fewer')+' tokens than the uncached run.';
+ $('focus').innerHTML='<div class="explain '+(old?'bad':'ok')+'">'+txt+'</div>'+t.steps.map(s=>s.type==='model'?
+ '<div class="step"><span class="mono kind">Model</span><div><b class="mono">'+s.name+'</b><small>'+s.prompt+'</small></div><span class="mono muted">'+s.input+' in · '+s.output+' out</span></div>':
+ '<div class="step"><span class="mono kind tool">Tool</span><div><b>'+s.name+' · '+s.result+'</b><small class="'+(s.stale?'warn':'')+'">Requested '+t.rev+' · returned '+s.returned+'</small></div><span class="mono '+(s.stale?'warn':'muted')+'">'+(s.hit?'Cache hit':'Source read')+'</span></div>').join('');
+ $('summary').textContent='Selected run · '+m.calls+' model calls · '+m.tools+' tool calls · '+m.input+' in + '+m.output+' out · '+m.ms.toFixed(2)+' ms locally';
+}
+function run(){
+ const key=$('scenario').value;
+ runs=lab.compare(key);if(guard)runs[1]=lab.replay('minimum',key);
+ active=1;
+ const wrong=runs[1].turns.findIndex(x=>!x.correct);
+ const mismatch=runs[1].turns.findIndex(x=>x.stale);
+ selected=wrong>=0?wrong:mismatch>=0?mismatch:2;render();
+}
+$('switch').onclick=()=>{
+ guard=!guard;
+ $('switch').textContent=guard?'Try service only':'Try an age check';
+ $('switch').setAttribute('aria-pressed',String(guard));
+ $('explainPolicy').textContent=guard?'The age check accepts any version at least as new as requested. Select Exact revision to compare the same decision.':'The middle policy reuses the first answer for each service and tool. Try reversing the same six requests.';
+ run();
+};
+$('modes').onclick=e=>{const btn=e.target.closest('[data-mode]');if(btn){active=Number(btn.dataset.mode);render();$('modes').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+$('decisions').onclick=e=>{const btn=e.target.closest('[data-turn]');if(btn){selected=Number(btn.dataset.turn);render();$('decisions').querySelector('[aria-pressed=true]').focus({preventScroll:true})}};
+$('run').onclick=run;$('scenario').onchange=run;
+$('save').onclick=()=>{const file=new Blob([JSON.stringify(runs.map(r=>r.event),null,2)],{type:'application/json'}),link=document.createElement('a');link.href=URL.createObjectURL(file);link.download='local-traces-'+$('scenario').value+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)};
+$('scenario').value='regression';
+$('switch').onclick();
+function* permutations(rest,prefix=''){
+ if(!rest.length){yield prefix;return}
+ for(const c of new Set(rest))yield*permutations(rest.replace(c,''),prefix+c);
+}
+function replayOrder(seq,useGuard=false){
+ if(guard!==useGuard)$('switch').onclick();
+ lab.scripts.audit=seq;
+ let option=$('orderOption');
+ if(!option){option=document.createElement('option');option.value='audit';option.id='orderOption';$('scenario').appendChild(option)}
+ option.textContent='Order '+seq;
+ $('scenario').value='audit';run();
+}
+$('auditBtn').onclick=async()=>{
+ const btn=$('auditBtn'),status=$('auditStatus'),groups=new Map(),tiles=[];
+ btn.disabled=true;$('auditData').hidden=true;
+ let n=0,oldTokens=0,newTokens=0,oldWrong=0,newWrong=0,minWrong=0,inOrder=0,orderedWrong=0,oldEvidence=0,newEvidence=0;
+ try {
+  for(const seq of permutations(lab.scripts.recovery)){
+   lab.scripts.probe=seq;
+   const batch=lab.compare('probe'),[base,old,fixed]=batch.map(r=>r.metrics);
+   const alt=lab.replay('minimum','probe');minWrong+=6-alt.metrics.correct;
+   const ordered=!/B.*A|D.*C/.test(seq);tiles.push({seq,ordered,bad:6-alt.metrics.correct});
+   if(ordered){inOrder++;orderedWrong+=6-alt.metrics.correct}
+   for(const t of batch[1].turns)if(!t.correct){
+    const source=t.steps.find(x=>x.type==='tool').returned;
+    if(+source.slice(1)>+t.rev.slice(1))newEvidence++;else oldEvidence++;
+   }
+   if(fixed.tokens!==base.tokens||fixed.correct!==base.correct||fixed.stale!==0)throw Error('Baseline mismatch');
+   const delta=old.tokens-fixed.tokens;
+   const g=groups.get(delta)||{count:0,seq,errors:6-old.correct};g.count++;groups.set(delta,g);
+   oldTokens+=old.tokens;newTokens+=fixed.tokens;oldWrong+=6-old.correct;newWrong+=6-fixed.correct;n++;
+   if(n%9===0){status.textContent='Testing '+n+' of 180 orderings…';await new Promise(done=>requestAnimationFrame(done))}
+  }
+  const fmt=n=>n.toLocaleString('en-US');
+  status.textContent='The age check missed '+minWrong+' decisions. It had '+orderedWrong+' errors across all '+inOrder+' chronological orders and '+minWrong+' wrong decisions out of '+((n-inOrder)*6)+' in the other '+(n-inOrder)+' orders. '+ 'Service only used '+fmt(oldTokens)+' tokens with '+oldWrong+' wrong decisions. Exact revision used '+fmt(newTokens)+' tokens with '+newWrong+' wrong decisions. Each policy made '+fmt(n*6)+' decisions. Service-only errors included '+oldEvidence+' older and '+newEvidence+' newer answers.';
+  $('grid').innerHTML='';
+  const buttons=[];
+  for(const {seq,ordered,bad} of tiles.sort((a,b)=>Number(b.ordered)-Number(a.ordered)||a.seq.localeCompare(b.seq))){
+    const b=document.createElement('button');
+    b.title=seq+' · '+(ordered?'in order':'out of order')+' · '+bad+' of 6 wrong';
+    b.setAttribute('aria-label',b.title);b.setAttribute('data-n',bad);b.setAttribute('aria-pressed','false');b.textContent=String(bad);
+    b.onclick=()=>{buttons.forEach(v=>v.setAttribute('aria-pressed',String(v===b)));replayOrder(seq,true);$('modes').querySelector('[aria-pressed=true]').focus()};
+    buttons.push(b);$('grid').appendChild(b)
+  }
+  $('picks').innerHTML='';
+  for(const [delta,g] of Array.from(groups).sort((a,b)=>a[0]-b[0])){
+    const b=document.createElement('button');b.textContent=g.count+' orders · '+(delta>0?'+':'')+delta+' tokens · '+g.errors+' wrong';
+    b.onclick=()=>{buttons.forEach(v=>v.setAttribute('aria-pressed','false'));replayOrder(g.seq);$('modes').querySelector('[aria-pressed=true]').focus()};$('picks').appendChild(b)
+  }
+  $('auditData').hidden=false;btn.textContent='Repeat audit';
+ }catch(e){status.textContent='Audit paused. '+e.message}
+ finally{delete lab.scripts.probe;btn.disabled=false}
+};
+
+</script></html>
